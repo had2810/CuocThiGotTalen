@@ -1,0 +1,20 @@
+# Bỏ qua thư mục chứa các thư viện đã cài đặt
+# Đây là thư mục quan trọng nhất cần bỏ qua
+node_modules/
+
+# Bỏ qua các file log
+*.log
+npm-debug.log*
+
+# Bỏ qua các thư mục build/dist (kết quả build)
+build/
+dist/
+
+# Bỏ qua file chứa biến môi trường (rất quan trọng!)
+# File này chứa mật khẩu, API keys... KHÔNG BAO GIỜ commit file này.
+.env
+.env.local
+
+# Bỏ qua các file rác của Hệ điều hành
+.DS_Store
+Thumbs.db
