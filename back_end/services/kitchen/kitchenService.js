@@ -10,6 +10,7 @@ const kitchenService = {
     })
       .populate("userId", "fullName phone")
       .populate("items.productId", "name image")
+      .populate("pickupSlot", "name startTime endTime mealType") // ⭐ NEW: Populate pickup slot info
       .sort({ createdAt: 1 }); // Đơn cũ nhất lên đầu (FIFO)
 
     return orders;
@@ -29,6 +30,7 @@ const kitchenService = {
     })
       .populate("userId", "fullName phone")
       .populate("items.productId", "name image")
+      .populate("pickupSlot", "name startTime endTime mealType") // ⭐ NEW: Populate pickup slot info
       .sort({ createdAt: 1 });
 
     return orders;
@@ -93,7 +95,8 @@ const kitchenService = {
 
     return await Order.findById(order._id)
       .populate("userId", "fullName phone")
-      .populate("items.productId", "name image");
+      .populate("items.productId", "name image")
+      .populate("pickupSlot", "name startTime endTime mealType"); // ⭐ NEW: Populate pickup slot info
   },
 
   // Get kitchen statistics
@@ -150,6 +153,96 @@ const kitchenService = {
       estimatedMinutes,
       estimatedTime: `${estimatedMinutes} phút`,
     };
+  },
+
+  // Bulk update order statuses
+  bulkUpdateStatus: async (orderIds, newStatus, note) => {
+    const validStatuses = ["Preparing", "Ready", "Delivered", "Cancelled"];
+    if (!validStatuses.includes(newStatus)) {
+      throw new Error(`Invalid status: ${newStatus}`);
+    }
+
+    if (!Array.isArray(orderIds) || orderIds.length === 0) {
+      throw new Error("Order IDs array is required");
+    }
+
+    const orders = await Order.find({
+      _id: { $in: orderIds },
+      isDeleted: false,
+      paymentStatus: "Paid",
+    });
+
+    if (orders.length === 0) {
+      throw new Error("No valid orders found");
+    }
+
+    const results = {
+      success: [],
+      failed: [],
+    };
+
+    for (const order of orders) {
+      try {
+        // Check valid transition
+        const validTransitions = {
+          Confirmed: ["Preparing", "Cancelled"],
+          Preparing: ["Ready", "Cancelled"],
+          Ready: ["Delivered", "Cancelled"],
+        };
+
+        const allowedStatuses = validTransitions[order.orderStatus];
+        if (!allowedStatuses || !allowedStatuses.includes(newStatus)) {
+          results.failed.push({
+            orderId: order._id,
+            orderCode: order.orderCode,
+            reason: `Cannot transition from ${order.orderStatus} to ${newStatus}`,
+          });
+          continue;
+        }
+
+        order.orderStatus = newStatus;
+        order.statusLog.push({
+          status: newStatus,
+          time: new Date(),
+          note: note || `Bulk update: ${newStatus}`,
+        });
+
+        // Update timestamps
+        if (newStatus === "Ready") {
+          order.readyAt = new Date();
+        } else if (newStatus === "Delivered") {
+          order.deliveredAt = new Date();
+        }
+
+        await order.save();
+        results.success.push({
+          orderId: order._id,
+          orderCode: order.orderCode,
+        });
+      } catch (error) {
+        results.failed.push({
+          orderId: order._id,
+          orderCode: order.orderCode,
+          reason: error.message,
+        });
+      }
+    }
+
+    // Send real-time update to kitchen displays
+    try {
+      const { getIO } = require("../../socket");
+      const io = getIO();
+      io.to("kitchen_room").emit("bulk_orders_updated", {
+        status: newStatus,
+        count: results.success.length,
+        timestamp: new Date(),
+      });
+      console.log(`📡 Sent bulk kitchen update for ${results.success.length} orders`);
+    } catch (error) {
+      console.log(`⚠️ Socket not available for bulk kitchen update`);
+    }
+
+    return results;
   },
 };
 

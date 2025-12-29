@@ -75,6 +75,11 @@ export interface Order {
   paidAt?: string;
   orderStatus: 'Pending' | 'Confirmed' | 'Preparing' | 'Ready' | 'Delivered' | 'Cancelled';
   
+  // ⭐ Pre-order Scheduling Fields (Phase 2)
+  pickupDate?: string;           // Ngày nhận hàng (YYYY-MM-DD)
+  pickupSlot?: TimeSlot | string; // Ca nhận hàng (populated hoặc ID)
+  mealType?: 'breakfast' | 'lunch'; // Loại bữa ăn
+  
   // Pickup/Table fields (Phase 1)
   pickupMethod?: 'delivery' | 'pickup' | 'dine-in';
   tableNumber?: string;
@@ -83,6 +88,11 @@ export interface Order {
   
   deliveredAt?: string;
   note?: string;
+  statusLog?: {
+    status: string;
+    time: string;
+    note?: string;
+  }[];
   deliveryInfo?: {
     phone: string;
     address: string;

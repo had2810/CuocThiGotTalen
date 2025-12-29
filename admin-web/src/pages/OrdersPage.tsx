@@ -256,6 +256,9 @@ export default function OrdersPage() {
                     Khách hàng
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                    Ca nhận / Ngày nhận
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                     Tổng tiền
                   </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
@@ -286,6 +289,34 @@ export default function OrdersPage() {
                             {user?.fullName || 'N/A'}
                           </div>
                           <div className="text-gray-500">{user?.email || ''}</div>
+                        </div>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="space-y-1">
+                          {order.pickupSlot && typeof order.pickupSlot === 'object' && (
+                            <div className="flex items-center gap-1">
+                              <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium ${
+                                order.mealType === 'breakfast' 
+                                  ? 'bg-orange-100 text-orange-800' 
+                                  : 'bg-green-100 text-green-800'
+                              }`}>
+                                {order.mealType === 'breakfast' ? '🌅 Sáng' : '🍱 Trưa'}
+                              </span>
+                              <span className="text-sm font-medium text-gray-900">
+                                {order.pickupSlot.startTime} - {order.pickupSlot.endTime}
+                              </span>
+                            </div>
+                          )}
+                          {order.pickupDate && (
+                            <div className="text-xs text-gray-500">
+                              📅 {new Date(order.pickupDate).toLocaleDateString('vi-VN')}
+                            </div>
+                          )}
+                          {order.tableNumber && (
+                            <div className="text-xs font-medium text-purple-600">
+                              🪑 Bàn {order.tableNumber}
+                            </div>
+                          )}
                         </div>
                       </td>
                       <td className="px-6 py-4">

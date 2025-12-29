@@ -51,16 +51,75 @@ export default function OrderDetailDialog({ open, onClose, order }: OrderDetailD
             </div>
           </div>
 
-          {/* Delivery Info */}
+          {/* Pickup/Delivery Info */}
           <div>
-            <h3 className="font-semibold text-gray-900 mb-3">Thông tin giao hàng</h3>
+            <h3 className="font-semibold text-gray-900 mb-3">
+              {order.pickupMethod === 'dine-in' ? 'Thông tin ăn tại chỗ' : 
+               order.pickupMethod === 'pickup' ? 'Thông tin nhận hàng' : 
+               'Thông tin giao hàng'}
+            </h3>
             <div className="bg-gray-50 rounded-lg p-4 space-y-2">
               <div className="flex justify-between">
-                <span className="text-gray-600">Địa chỉ:</span>
-                <span className="font-medium text-right">
-                  {order.deliveryInfo?.address || 'N/A'}
+                <span className="text-gray-600">Phương thức:</span>
+                <span className="font-medium">
+                  {order.pickupMethod === 'dine-in' ? '🍽️ Ăn tại chỗ' : 
+                   order.pickupMethod === 'pickup' ? '🥡 Tự lấy' : 
+                   '🚚 Giao hàng'}
                 </span>
               </div>
+              
+              {order.pickupDate && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Ngày nhận:</span>
+                  <span className="font-medium">
+                    📅 {new Date(order.pickupDate).toLocaleDateString('vi-VN', { 
+                      weekday: 'long', 
+                      year: 'numeric', 
+                      month: 'long', 
+                      day: 'numeric' 
+                    })}
+                  </span>
+                </div>
+              )}
+              
+              {order.mealType && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Bữa ăn:</span>
+                  <span className={`font-medium px-3 py-1 rounded-full ${
+                    order.mealType === 'breakfast' 
+                      ? 'bg-orange-100 text-orange-800' 
+                      : 'bg-green-100 text-green-800'
+                  }`}>
+                    {order.mealType === 'breakfast' ? '🌅 Bữa Sáng' : '🍱 Bữa Trưa'}
+                  </span>
+                </div>
+              )}
+              
+              {order.pickupSlot && typeof order.pickupSlot === 'object' && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Ca nhận:</span>
+                  <span className="font-medium">
+                    🕐 {order.pickupSlot.name || ''} ({order.pickupSlot.startTime} - {order.pickupSlot.endTime})
+                  </span>
+                </div>
+              )}
+              
+              {order.tableNumber && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Số bàn:</span>
+                  <span className="font-bold text-purple-600">🪑 Bàn {order.tableNumber}</span>
+                </div>
+              )}
+              
+              {order.deliveryInfo?.address && (
+                <div className="flex justify-between">
+                  <span className="text-gray-600">Địa chỉ:</span>
+                  <span className="font-medium text-right">
+                    {order.deliveryInfo.address}
+                  </span>
+                </div>
+              )}
+              
               {order.note && (
                 <div className="flex justify-between">
                   <span className="text-gray-600">Ghi chú:</span>
@@ -204,6 +263,51 @@ export default function OrderDetailDialog({ open, onClose, order }: OrderDetailD
             </div>
           </div>
 
+          {/* Status Timeline */}
+          {order.statusLog && order.statusLog.length > 0 && (
+            <div>
+              <h3 className="font-semibold text-gray-900 mb-3">Lịch sử trạng thái</h3>
+              <div className="bg-gray-50 rounded-lg p-4">
+                <div className="space-y-3">
+                  {order.statusLog.map((log: any, index: number) => (
+                    <div key={index} className="flex items-start gap-3 relative">
+                      {index < order.statusLog!.length - 1 && (
+                        <div className="absolute left-2 top-8 bottom-0 w-0.5 bg-gray-300" />
+                      )}
+                      <div className={`w-5 h-5 rounded-full flex-shrink-0 z-10 ${
+                        log.status === 'Delivered' ? 'bg-green-500' :
+                        log.status === 'Ready' ? 'bg-green-400' :
+                        log.status === 'Preparing' ? 'bg-yellow-500' :
+                        log.status === 'Confirmed' ? 'bg-blue-500' :
+                        log.status === 'Cancelled' ? 'bg-red-500' :
+                        'bg-gray-400'
+                      }`} />
+                      <div className="flex-1 pb-3">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-gray-900">
+                            {log.status === 'Pending' ? 'Chờ xác nhận' :
+                             log.status === 'Confirmed' ? 'Đã xác nhận' :
+                             log.status === 'Preparing' ? 'Đang chuẩn bị' :
+                             log.status === 'Ready' ? 'Sẵn sàng' :
+                             log.status === 'Delivered' ? 'Đã giao' :
+                             log.status === 'Cancelled' ? 'Đã hủy' :
+                             log.status}
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            {new Date(log.time).toLocaleString('vi-VN')}
+                          </span>
+                        </div>
+                        {log.note && (
+                          <p className="text-sm text-gray-600 mt-1">{log.note}</p>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Timeline */}
           <div>
             <h3 className="font-semibold text-gray-900 mb-3">Thời gian</h3>
@@ -212,9 +316,21 @@ export default function OrderDetailDialog({ open, onClose, order }: OrderDetailD
                 <span className="text-gray-600">Ngày đặt:</span>
                 <span className="font-medium">{formatDate(order.createdAt!)}</span>
               </div>
+              {order.readyAt && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">Hoàn thành:</span>
+                  <span className="font-medium">{formatDate(order.readyAt)}</span>
+                </div>
+              )}
+              {order.deliveredAt && (
+                <div className="flex justify-between text-sm">
+                  <span className="text-gray-600">Đã giao:</span>
+                  <span className="font-medium">{formatDate(order.deliveredAt)}</span>
+                </div>
+              )}
               {order.updatedAt && order.updatedAt !== order.createdAt && (
                 <div className="flex justify-between text-sm">
-                  <span className="text-gray-600">Cập nhật:</span>
+                  <span className="text-gray-600">Cập nhật cuối:</span>
                   <span className="font-medium">{formatDate(order.updatedAt)}</span>
                 </div>
               )}
