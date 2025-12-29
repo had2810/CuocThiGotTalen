@@ -64,4 +64,14 @@ export const kitchenService = {
     });
     return response.data.data;
   },
+
+  // Bulk update order statuses
+  bulkUpdateStatus: async (orderIds: string[], status: string, note?: string): Promise<any> => {
+    const response = await axios.put(
+      `${API_URL}/kitchen/orders/bulk/status`,
+      { orderIds, status, note },
+      { headers: getAuthHeaders() }
+    );
+    return response.data.data;
+  },
 };

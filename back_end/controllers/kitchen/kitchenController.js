@@ -67,6 +67,33 @@ const kitchenController = {
       return Response(res, 500, false, { message: error.message });
     }
   },
+
+  // Bulk update order statuses
+  bulkUpdateStatus: async (req, res) => {
+    try {
+      const { orderIds, status, note } = req.body;
+
+      if (!orderIds || !status) {
+        return Response(res, 400, false, {
+          message: "orderIds and status are required",
+        });
+      }
+
+      const results = await kitchenService.bulkUpdateStatus(
+        orderIds,
+        status,
+        note
+      );
+
+      return Response(res, 200, true, {
+        message: `Bulk update completed: ${results.success.length} succeeded, ${results.failed.length} failed`,
+        results,
+      });
+    } catch (error) {
+      console.error("Error bulk updating kitchen orders:", error);
+      return Response(res, 400, false, { message: error.message });
+    }
+  },
 };
 
 module.exports = kitchenController;

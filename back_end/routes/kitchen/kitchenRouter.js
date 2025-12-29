@@ -21,4 +21,7 @@ router.get("/stats", kitchenController.getStats);
 // GET /kitchen/wait-time - Get estimated wait time
 router.get("/wait-time", kitchenController.getWaitTime);
 
+// PUT /kitchen/orders/bulk/status - Bulk update order statuses
+router.put("/orders/bulk/status", kitchenController.bulkUpdateStatus);
+
 module.exports = router;
